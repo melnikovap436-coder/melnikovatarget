@@ -108,7 +108,7 @@
     }
   </style>
 </head>
-<body>
+  <body>
 <div class="container">
   <div class="header">
     <div class="brand">Мельникова Полина • Личный кабинет</div>
@@ -185,9 +185,7 @@
         <div>
           <span class="badge">Режим администратора</span>
           <h2 style="margin: 8px 0 4px;">Реестр клиентов, контроль оплат и аналитика</h2>
-          <p style="color: var(--muted); font-size: 13px; margin: 0;">
-            Светофор: 🟩 Оплачено · 🟨 Ожидается (клик по дате копирует сообщение клиенту) · 🟥 Просрочено · График до 31.12.2026
-          </p>
+          <p style="color: var(--muted); font-size: 13px; margin: 0;">Светофор: 🟩 Оплачено · 🟨 Ожидается · 🟥 Просрочено · График до 31.12.2026</p>
         </div>
         <div style="display:flex; gap:10px; flex-wrap:wrap;">
           <button class="btn btn-sm" onclick="openAddClientModal()">+ Добавить клиента</button>
@@ -195,7 +193,6 @@
         </div>
       </div>
 
-      <!-- СВОДКА КАССЫ, ПЛАНА И АВИТО -->
       <div class="grid">
         <div class="stat-card">
           <div class="stat-label">Получено фактом (Касса)</div>
@@ -203,3 +200,348 @@
           <div class="stat-sub">Все подтверждённые оплаты</div>
         </div>
         <div class="stat-card">
+          <div class="stat-label">Ожидается до 31.12.2026</div>
+          <div class="stat-value" id="kpiPlanRemain" style="color: var(--cream);">0 ₽</div>
+          <div class="stat-sub" id="kpiPlanTotal">Общий план: 0 ₽</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Активных в работе</div>
+          <div class="stat-value" id="kpiActiveCount">0</div>
+          <div class="stat-sub" id="kpiNearestPay">Ближайший платёж: —</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Окупаемость Авито (ROI)</div>
+          <div class="stat-value" id="kpiAvitoRoi" style="color: var(--cream);">—</div>
+          <div class="stat-sub" id="kpiAvitoSub">Расход: 0 ₽ · Клиентов: 0</div>
+        </div>
+      </div>
+
+      <div class="tabs">
+        <button class="tab-btn active" id="tabRegistryBtn" onclick="switchAdminTab('registry')">📊 Реестр и график платежей</button>
+        <button class="tab-btn" id="tabCardsBtn" onclick="switchAdminTab('cards')">⚙️ Карточки клиентов</button>
+        <button class="tab-btn" id="tabAvitoBtn" onclick="switchAdminTab('avito')">📈 Авито и тарифы</button>
+      </div>
+    </div>
+
+    <div id="adminTabRegistry" class="card">
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Клиент / Проект</th>
+              <th>Тариф</th>
+              <th>Статус</th>
+              <th>Факт (₽)</th>
+              <th>Осталось</th>
+              <th>График оплат (каждые 14 дн.)</th>
+              <th>Действия</th>
+            </tr>
+          </thead>
+          <tbody id="registryTableBody">
+            <tr><td colspan="7" style="color:var(--muted)">Загрузка реестра...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="adminTabCards" class="hidden" style="margin-top:20px;">
+      <div id="adminClientsList">Загрузка клиентов...</div>
+    </div>
+
+    <div id="adminTabAvito" class="hidden">
+      <div class="card">
+        <h3 style="margin-top:0; color:var(--cream);">Учёт расходов на Авито</h3>
+        <div class="admin-grid">
+          <div><label>Расход Ноябрь (₽)</label><input type="number" id="avitoNovSpend" value="5281.2" onchange="saveAvitoStats()"></div>
+          <div><label>Клиентов Ноябрь</label><input type="number" id="avitoNovLeads" value="5" onchange="saveAvitoStats()"></div>
+          <div><label>Расход Декабрь (₽)</label><input type="number" id="avitoDecSpend" value="0" onchange="saveAvitoStats()"></div>
+          <div><label>Клиентов Декабрь</label><input type="number" id="avitoDecLeads" value="0" onchange="saveAvitoStats()"></div>
+        </div>
+        <div id="avitoSummaryBox" style="background:#101013; border:1px solid var(--line); border-radius:12px; padding:14px; font-size:13px;"></div>
+      </div>
+    </div>
+  </div>
+</div>
+<div id="addClientModal" class="modal-backdrop hidden">
+  <div class="modal">
+    <h3 style="margin-top:0; color: var(--cream);">Новый кабинет клиента</h3>
+    <label>Имя клиента / Название проекта *</label>
+    <input type="text" id="newClientName" placeholder="Например: Инесса (Кератин ВК)">
+    <label>Email для входа *</label>
+    <input type="email" id="newClientEmail" placeholder="client@mail.ru">
+    <label>Пароль (от 6 символов) *</label>
+    <input type="text" id="newClientPass" placeholder="Inessa2026">
+    <label>Тариф</label>
+    <select id="newClientTariff" onchange="onTariffSelect()">
+      <option value="Таргет ВК">Таргет ВК (15 000 / 20 000 ₽)</option>
+      <option value="Подготовка сообщества к таргету">Подготовка сообщества (5 000 ₽)</option>
+      <option value="СММ ВК">СММ ВК (15 000 / 20 000 ₽)</option>
+      <option value="Таргет + СММ ВК">Таргет + СММ ВК (30 000 / 35 000 ₽)</option>
+    </select>
+    <label>Этап / период</label>
+    <input type="text" id="newClientPeriod" value="1-й месяц (акция)">
+    <label>Сумма следующего платежа (₽)</label>
+    <input type="number" id="newClientAmount" value="7500">
+    <label>Дата следующего платежа</label>
+    <input type="date" id="newClientDate">
+    <label>Ссылка на сообщество ВК</label>
+    <input type="text" id="newClientVk" placeholder="https://vk.com...">
+    <p id="addClientError" style="color: var(--red); font-size: 13px;"></p>
+    <div style="display:flex; gap:10px; justify-content:flex-end;">
+      <button class="btn-outline" onclick="closeAddClientModal()">Отмена</button>
+      <button class="btn" id="createClientBtn" onclick="createClient()">Создать</button>
+    </div>
+  </div>
+</div>
+
+<div id="payModal" class="modal-backdrop hidden">
+  <div class="modal">
+    <h3 style="margin-top:0; color: var(--cream);">Оплата этапа</h3>
+    <p style="font-size: 14px; color: var(--muted);">Сумма: <strong id="modalSum" style="color: var(--text);">0 ₽</strong></p>
+    <label>Способ оплаты</label>
+    <select id="payMethod">
+      <option value="СБП по номеру телефона">СБП</option>
+      <option value="Перевод на карту">Банковская карта</option>
+    </select>
+    <div style="background:#0B0B0D; border:1px solid var(--line); border-radius:12px; padding:14px; font-size:13px; margin-bottom:16px;">
+      <div style="color:var(--muted);">СБП: <strong style="color:var(--cream);">+7 (908) 838-89-17</strong> (Полина М.)</div>
+    </div>
+    <div style="display:flex; gap:10px; justify-content:flex-end;">
+      <button class="btn-outline" onclick="closePayModal()">Отмена</button>
+      <button class="btn" onclick="notifyPayment()">Я оплатил(а)</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast hidden">Скопировано!</div>
+
+<script>
+  const SUPABASE_URL = 'https://supabase.co';
+  const SUPABASE_ANON_KEY = 'sb_publishable_jsKjpAK-lhE2nZKU7D-S2A_gUHXVonH';
+  const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  let currentClient = null, cachedClients = [], cachedPayments = [];
+
+  async function init() {
+    loadAvitoInputs();
+    const { data: { session } } = await sb.auth.getSession();
+    if (session) checkRoleAndLoad(session.user.id);
+  }
+
+  async function login() {
+    const email = document.getElementById('emailInput').value.trim();
+    const password = document.getElementById('passInput').value;
+    document.getElementById('authError').innerText = '';
+    const { data, error } = await sb.auth.signInWithPassword({ email, password });
+    if (error) { document.getElementById('authError').innerText = 'Ошибка входа: проверьте email и пароль'; return; }
+    checkRoleAndLoad(data.user.id);
+  }
+
+  async function logout() { await sb.auth.signOut(); location.reload(); }
+
+  async function checkRoleAndLoad(userId) {
+    document.getElementById('authBox').classList.add('hidden');
+    document.getElementById('logoutBtn').classList.remove('hidden');
+    const { data: profile, error } = await sb.from('clients').select('*').eq('id', userId).single();
+    if (error || !profile) {
+      document.getElementById('cabinetBox').classList.remove('hidden');
+      document.getElementById('clientName').innerText = 'Профиль ещё не настроен';
+      return;
+    }
+    if (profile.is_admin) { document.getElementById('adminBox').classList.remove('hidden'); loadAdminPanel(); }
+    else { currentClient = profile; renderClientCabinet(profile); }
+  }
+
+  async function renderClientCabinet(client) {
+    document.getElementById('cabinetBox').classList.remove('hidden');
+    document.getElementById('clientName').innerText = client.full_name;
+    document.getElementById('workStatus').innerText = client.work_status;
+    document.getElementById('tariffName').innerText = client.tariff_name;
+    document.getElementById('tariffPeriod').innerText = client.tariff_period;
+    document.getElementById('balanceVal').innerText = Number(client.balance).toLocaleString('ru-RU') + ' ₽';
+    document.getElementById('nextAmount').innerText = Number(client.next_payment_amount).toLocaleString('ru-RU') + ' ₽';
+    const payDate = new Date(client.next_payment_date);
+    document.getElementById('nextDate').innerText = payDate.toLocaleDateString('ru-RU');
+    if (payDate < new Date(new Date().toDateString())) document.getElementById('overdueBadge').classList.remove('hidden');
+    if (client.vk_group_url) { document.getElementById('vkLink').href = client.vk_group_url; document.getElementById('vkLink').innerText = client.vk_group_url; }
+    const { data: payments } = await sb.from('payments').select('*').eq('client_id', client.id).order('created_at', { ascending: false });
+    const tbody = document.getElementById('paymentsTable');
+    if (!payments || !payments.length) { tbody.innerHTML = '<tr><td colspan="4" style="color:var(--muted)">Платежей пока нет</td></tr>'; return; }
+    tbody.innerHTML = payments.map(p => `<tr><td>${new Date(p.created_at).toLocaleDateString('ru-RU')}</td><td>${p.description}</td><td><strong>${Number(p.amount).toLocaleString('ru-RU')} ₽</strong></td><td><span class="badge">${p.status === 'pending' ? 'На проверке' : 'Оплачено'}</span></td></tr>`).join('');
+  }
+
+  function openPayModal() {
+    if (!currentClient) return;
+    document.getElementById('modalSum').innerText = Number(currentClient.next_payment_amount).toLocaleString('ru-RU') + ' ₽';
+    document.getElementById('payModal').classList.remove('hidden');
+  }
+  function closePayModal() { document.getElementById('payModal').classList.add('hidden'); }
+  function notifyPayment() {
+    const method = document.getElementById('payMethod').value;
+    const text = encodeURIComponent(`Здравствуйте! Оплатил(а) этап ${currentClient.next_payment_amount} ₽ (${method}), клиент: ${currentClient.full_name}`);
+    closePayModal();
+    window.open(`https://t.me{text}`, '_blank');
+  }
+
+  function switchAdminTab(tab) {
+    ['Registry', 'Cards', 'Avito'].forEach(t => {
+      document.getElementById('adminTab' + t).classList.toggle('hidden', t.toLowerCase() !== tab);
+      document.getElementById('tab' + t + 'Btn').classList.toggle('active', t.toLowerCase() === tab);
+    });
+  }
+
+  function openAddClientModal() {
+    document.getElementById('addClientError').innerText = '';
+    const d = new Date(); d.setDate(d.getDate() + 14);
+    document.getElementById('newClientDate').value = d.toISOString().split('T')[0];
+    document.getElementById('addClientModal').classList.remove('hidden');
+  }
+  function closeAddClientModal() { document.getElementById('addClientModal').classList.add('hidden'); }
+  function onTariffSelect() {
+    const t = document.getElementById('newClientTariff').value;
+    document.getElementById('newClientPeriod').value = t === 'Подготовка сообщества к таргету' ? 'Разовая услуга' : '1-й месяц (акция)';
+    document.getElementById('newClientAmount').value = t === 'Подготовка сообщества к таргету' ? 5000 : (t === 'Таргет + СММ ВК' ? 15000 : 7500);
+  }
+
+  async function createClient() {
+    const name = document.getElementById('newClientName').value.trim();
+    const email = document.getElementById('newClientEmail').value.trim();
+    const password = document.getElementById('newClientPass').value.trim();
+    const tariff = document.getElementById('newClientTariff').value;
+    const period = document.getElementById('newClientPeriod').value.trim();
+    const amount = Number(document.getElementById('newClientAmount').value);
+    const payDate = document.getElementById('newClientDate').value;
+    const vkUrl = document.getElementById('newClientVk').value.trim();
+    const errEl = document.getElementById('addClientError');
+    if (!name || !email || password.length < 6) { errEl.innerText = 'Заполните имя, email и пароль (от 6 символов).'; return; }
+    const btn = document.getElementById('createClientBtn'); btn.disabled = true; btn.innerText = 'Создание...';
+    const tempSb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
+    const { data: signUpData, error: signUpErr } = await tempSb.auth.signUp({ email, password });
+    if (signUpErr || !signUpData.user) { errEl.innerText = 'Ошибка: ' + (signUpErr ? signUpErr.message : 'сбой'); btn.disabled = false; btn.innerText = 'Создать'; return; }
+    const { error: insertErr } = await sb.from('clients').insert({ id: signUpData.user.id, full_name: name, vk_group_url: vkUrl, tariff_name: tariff, tariff_period: period, next_payment_amount: amount, next_payment_date: payDate, balance: 0, work_status: 'В работе', is_admin: false });
+    btn.disabled = false; btn.innerText = 'Создать';
+    if (insertErr) { errEl.innerText = 'Ошибка базы: ' + insertErr.message; return; }
+    closeAddClientModal();
+    alert(`Кабинет для «${name}» создан! Вход: ${email} / ${password}`);
+    loadAdminPanel();
+  }
+    function buildSchedule(c) {
+    if ((c.work_status !== 'В работе' && c.work_status !== 'Подготовка группы') || !c.next_payment_date || Number(c.next_payment_amount) <= 0) return [];
+    const endLimit = new Date('2026-12-31T23:59:59');
+    let curDate = new Date(c.next_payment_date + 'T00:00:00'), curAmt = Number(c.next_payment_amount), items = [], step = 0;
+    if (c.tariff_name === 'Подготовка сообщества к таргету') return curDate <= endLimit ? [{ date: curDate, amount: curAmt }] : [];
+    while (curDate <= endLimit && step < 12) {
+      items.push({ date: new Date(curDate), amount: curAmt });
+      if (c.tariff_period && c.tariff_period.includes('1-й')) {
+        if (c.tariff_name === 'Таргет + СММ ВК' && curAmt === 15000) curAmt = 17500;
+        else if ((c.tariff_name === 'Таргет ВК' || c.tariff_name === 'СММ ВК') && curAmt === 7500) curAmt = 10000;
+      }
+      curDate.setDate(curDate.getDate() + 14); step++;
+    }
+    return items;
+  }
+
+  function copyMsg(text) {
+    navigator.clipboard.writeText(decodeURIComponent(text)).then(() => {
+      const el = document.getElementById('toast');
+      el.classList.remove('hidden');
+      setTimeout(() => el.classList.add('hidden'), 2200);
+    });
+  }
+
+  async function loadAdminPanel() {
+    const [clientsRes, paymentsRes] = await Promise.all([
+      sb.from('clients').select('*').eq('is_admin', false).order('created_at', { ascending: false }),
+      sb.from('payments').select('*').order('created_at', { ascending: false })
+    ]);
+    if (clientsRes.error) return;
+    cachedClients = clientsRes.data || [];
+    cachedPayments = paymentsRes.data || [];
+    const today = new Date(new Date().toDateString());
+    let totalFact = 0, totalRemain = 0, activeCnt = 0, nearStr = '—', nearDate = null, paidMap = {};
+    cachedPayments.forEach(p => {
+      if (p.status !== 'pending') {
+        totalFact += Number(p.amount) || 0;
+        paidMap[p.client_id] = (paidMap[p.client_id] || 0) + (Number(p.amount) || 0);
+      }
+    });
+
+    document.getElementById('registryTableBody').innerHTML = cachedClients.map(c => {
+      const isAct = c.work_status === 'В работе' || c.work_status === 'Подготовка группы';
+      if (isAct) activeCnt++;
+      const fact = paidMap[c.id] || 0, sched = buildSchedule(c), rem = sched.reduce((s, i) => s + i.amount, 0);
+      totalRemain += rem;
+      if (sched.length && (!nearDate || sched[0].date < nearDate)) {
+        nearDate = sched[0].date;
+        nearStr = `${nearDate.toLocaleDateString('ru-RU')} (${c.full_name})`;
+      }
+      const pPills = cachedPayments.filter(p => p.client_id === c.id && p.status !== 'pending').reverse().map(p =>
+        `<span class="pill-date pill-paid">🟩 ${new Date(p.created_at).toLocaleDateString('ru-RU',{day:'2-digit',month:'2-digit'})}: ${Number(p.amount).toLocaleString('ru-RU')} ₽</span>`
+      ).join('');
+      const fPills = sched.map(i => {
+        const isOver = i.date < today, fName = c.full_name.split(' ')[0];
+        const msg = encodeURIComponent(`${fName}, добрый день! Напоминаю, что ${i.date.toLocaleDateString('ru-RU')} подходит оплата следующего этапа (${i.amount.toLocaleString('ru-RU')} ₽) по тарифу «${c.tariff_name}». Оплатить можно по СБП +7 (908) 838-89-17 (Полина М.) или в личном кабинете: https://github.io`);
+        return `<span class="pill-date ${isOver ? 'pill-over' : 'pill-wait'}" onclick="copyMsg('${msg}')" title="Клик — скопировать напоминание">${isOver ? '🟥' : '🟨'} ${i.date.toLocaleDateString('ru-RU',{day:'2-digit',month:'2-digit'})}: ${i.amount.toLocaleString('ru-RU')} ₽</span>`;
+      }).join('');
+      return `<tr><td><strong style="color:var(--cream)">${c.full_name}</strong></td><td>${c.tariff_name}</td><td><span class="badge ${isAct ? '' : 'badge-muted'}">${c.work_status}</span></td><td><strong style="color:var(--green)">${fact.toLocaleString('ru-RU')} ₽</strong></td><td><strong>${rem.toLocaleString('ru-RU')} ₽</strong></td><td>${pPills}${fPills || '—'}</td><td>${isAct ? `<button class="btn btn-xs btn-green" onclick="acceptPayment('${c.id}','${c.full_name.replace(/'/g,"\\'")}')">+ Оплата</button>` : '—'}</td></tr>`;
+    }).join('') || '<tr><td colspan="7">Клиентов пока нет</td></tr>';
+
+    document.getElementById('kpiFactCash').innerText = totalFact.toLocaleString('ru-RU') + ' ₽';
+    document.getElementById('kpiPlanRemain').innerText = totalRemain.toLocaleString('ru-RU') + ' ₽';
+    document.getElementById('kpiPlanTotal').innerText = 'Общий план: ' + (totalFact + totalRemain).toLocaleString('ru-RU') + ' ₽';
+    document.getElementById('kpiActiveCount').innerText = activeCnt;
+    document.getElementById('kpiNearestPay').innerText = 'Ближайший: ' + nearStr;
+    updateAvitoRoiDisplay(totalFact);
+
+    document.getElementById('adminClientsList').innerHTML = cachedClients.map(c => `
+      <div class="admin-row">
+        <div style="display:flex; justify-content:space-between; margin-bottom:10px;"><strong style="color:var(--cream);">${c.full_name}</strong><span class="badge">${c.work_status}</span></div>
+        <div class="admin-grid">
+          <div><label>Тариф</label><select id="tariff_${c.id}"><option ${c.tariff_name==='Подготовка сообщества к таргету'?'selected':''}>Подготовка сообщества к таргету</option><option ${c.tariff_name==='Таргет ВК'?'selected':''}>Таргет ВК</option><option ${c.tariff_name==='СММ ВК'?'selected':''}>СММ ВК</option><option ${c.tariff_name==='Таргет + СММ ВК'?'selected':''}>Таргет + СММ ВК</option></select></div>
+          <div><label>Этап</label><input type="text" id="period_${c.id}" value="${c.tariff_period}"></div>
+          <div><label>Баланс (₽)</label><input type="number" id="bal_${c.id}" value="${c.balance}"></div>
+          <div><label>След. платёж (₽)</label><input type="number" id="nextAmt_${c.id}" value="${c.next_payment_amount}"></div>
+          <div><label>Дата платежа</label><input type="date" id="nextDate_${c.id}" value="${c.next_payment_date}"></div>
+          <div><label>Статус</label><select id="status_${c.id}"><option ${c.work_status==='В работе'?'selected':''}>В работе</option><option ${c.work_status==='Подготовка группы'?'selected':''}>Подготовка группы</option><option ${c.work_status==='На паузе'?'selected':''}>На паузе</option><option ${c.work_status==='Отток'?'selected':''}>Отток</option><option ${c.work_status==='Завершён'?'selected':''}>Завершён</option></select></div>
+        </div>
+        <div><label>Группа ВК</label><input type="text" id="vk_${c.id}" value="${c.vk_group_url || ''}"></div>
+        <div style="display:flex; gap:10px;"><button class="btn btn-sm" onclick="saveClient('${c.id}')">Сохранить</button><button class="btn btn-sm btn-green" onclick="acceptPayment('${c.id}','${c.full_name.replace(/'/g,"\\'")}')">+ Зачислить оплату (+14 дней)</button></div>
+      </div>`).join('');
+  }
+
+  async function saveClient(id) {
+    const { error } = await sb.from('clients').update({ tariff_name: document.getElementById('tariff_'+id).value, tariff_period: document.getElementById('period_'+id).value, balance: Number(document.getElementById('bal_'+id).value), next_payment_amount: Number(document.getElementById('nextAmt_'+id).value), next_payment_date: document.getElementById('nextDate_'+id).value, work_status: document.getElementById('status_'+id).value, vk_group_url: document.getElementById('vk_'+id).value.trim() }).eq('id', id);
+    if (error) alert('Ошибка: ' + error.message); else { alert('Сохранено!'); loadAdminPanel(); }
+  }
+
+  async function acceptPayment(id, name) {
+    const amt = Number(document.getElementById('nextAmt_' + id).value), tariff = document.getElementById('tariff_' + id).value;
+    const curDate = new Date(document.getElementById('nextDate_' + id).value || new Date());
+    curDate.setDate(curDate.getDate() + 14);
+    const newDateStr = curDate.toISOString().split('T')[0];
+    await sb.from('payments').insert({ client_id: id, amount: amt, description: `Оплата этапа (2 недели) — ${tariff}`, status: 'paid' });
+    await sb.from('clients').update({ next_payment_date: newDateStr }).eq('id', id);
+    alert(`Оплата ${amt} ₽ для ${name} зачислена! Следующая дата: ${newDateStr}`);
+    loadAdminPanel();
+  }
+
+  function loadAvitoInputs() {
+    try { const s = JSON.parse(localStorage.getItem('polina_avito_stats') || '{}'); if (s.novSpend!==undefined) document.getElementById('avitoNovSpend').value=s.novSpend; if (s.novLeads!==undefined) document.getElementById('avitoNovLeads').value=s.novLeads; if (s.decSpend!==undefined) document.getElementById('avitoDecSpend').value=s.decSpend; if (s.decLeads!==undefined) document.getElementById('avitoDecLeads').value=s.decLeads; } catch {}
+  }
+  function saveAvitoStats() {
+    const d = { novSpend: Number(document.getElementById('avitoNovSpend').value)||0, novLeads: Number(document.getElementById('avitoNovLeads').value)||0, decSpend: Number(document.getElementById('avitoDecSpend').value)||0, decLeads: Number(document.getElementById('avitoDecLeads').value)||0 };
+    localStorage.setItem('polina_avito_stats', JSON.stringify(d));
+    updateAvitoRoiDisplay(Number((document.getElementById('kpiFactCash').innerText||'0').replace(/\D/g,''))||0);
+  }
+  function updateAvitoRoiDisplay(fact) {
+    const sp = (Number(document.getElementById('avitoNovSpend')?.value)||0) + (Number(document.getElementById('avitoDecSpend')?.value)||0);
+    const ld = (Number(document.getElementById('avitoNovLeads')?.value)||0) + (Number(document.getElementById('avitoDecLeads')?.value)||0);
+    document.getElementById('kpiAvitoRoi').innerText = sp > 0 ? (fact / sp).toFixed(1) + 'x' : '—';
+    document.getElementById('kpiAvitoSub').innerText = `Расход: ${sp.toLocaleString('ru-RU')} ₽ · Клиентов: ${ld}`;
+    const box = document.getElementById('avitoSummaryBox');
+    if (box) box.innerHTML = `Расход: <strong>${sp.toLocaleString('ru-RU')} ₽</strong> · Цена клиента: <strong>${ld>0?Math.round(sp/ld).toLocaleString('ru-RU'):0} ₽</strong> · Чистая прибыль: <strong style="color:var(--green)">${(fact-sp).toLocaleString('ru-RU')} ₽</strong>`;
+  }
+  init();
+</script>
+</body>
+</html>
+
